@@ -135,47 +135,65 @@ After flashing, Windows creates **two** virtual COM ports for the Pixhawk 6C:
 
 > **LED Behavior While Powered:** **Flashing Blue** (or **Double-Flashing Yellow** if `PreArm:` checks still detect missing GPS/safety/failsafe before writing parameters). After clicking **Write Params** and rebooting, LED returns to **Flashing Blue** (indoors) or **Flashing Green** (outdoors with 3D GPS fix).
 
-### A. Set `RC_PROTOCOLS = 6` and Channel 5 Arm/Disarm (`RC5_OPTION = 153`)
-In ArduPilot, **`RC_PROTOCOLS`** is a bitmask selecting which RC signal formats the Pixhawk decodes:
-- `Bit 1 (2)` = **PPM**
-- `Bit 2 (4)` = **IBUS**
-- **`2 + 4 = 6`** → **`RC_PROTOCOLS = 6`** locks the RC input strictly to **FlySky PPM + i-BUS** (faster lock, zero conflict with other protocols).
+### A. Step-by-Step: Move Flight Modes to Channel 6 & Add Channel 5 (`RC5_OPTION`) Arm/Disarm via `User Params`
 
-1. **On FlySky FS-i6 / FS-i6X:**
-   - `Menu → Functions setup → Aux. channels`:
+By default, ArduCopter assigns **Channel 5** to Flight Modes (`FLTMODE_CH = 5`), so **`CONFIG → User Params`** only lists **`RC6_OPTION` through `RC14_OPTION`**. Follow these exact steps to move Flight Modes to **Channel 6** (`SwC`) and add **Channel 5 (`SwA`)** as your **Arm/Disarm** switch:
+
+1. **On FlySky FS-i6 / FS-i6X Transmitter:**
+   - Open `Menu → Functions setup → Aux. channels`:
      - **`Channel 5 = SwA`** *(2-position Arm / Disarm switch)*
      - **`Channel 6 = SwC`** *(3-position Flight Mode switch)*
-2. **In Mission Planner (`CONFIG → User Params` / `Full Parameter List`):**
-   - Set **`RC_PROTOCOLS = 6`** *(PPM + i-BUS bitmask: `2 + 4 = 6`)*.
-   - Open **CONFIG → User Params** (or **Full Parameter List**) and set **`RC5_OPTION = 153`** (*ArmDisarm*) to bind **Channel 5 (`SwA`)** as your Arm/Disarm toggle switch.
-   - Set **`FLTMODE_CH = 6`** so **Channel 6 (`SwC`)** selects Flight Modes.
-   - Set the remaining core safety/ESC parameters:
+2. **In Mission Planner (`CONFIG → Full Parameter List`):**
+   - Set **`RC_PROTOCOLS = 6`** (`Bit 1 [2 = PPM] + Bit 2 [4 = IBUS] = 6` — dedicated to FlySky PPM/i-BUS).
+   - Change **`FLTMODE_CH = 6`** *(moves Flight Modes from Channel 5 to Channel 6)*.
+   - Also confirm:
+     - **`BRD_SAFETY_DEFLT = 0`** *(disables physical safety switch requirement)*
+     - **`MOT_PWM_TYPE = 0`** *(Normal PWM for Readytosky 40A ESCs)*
+     - **`FS_THR_ENABLE = 1`** and **`FS_THR_VALUE = 975`** *(Throttle Failsafe)*
+     - **`RCMAP_ROLL / PITCH / THROTTLE / YAW = 1 / 2 / 3 / 4`** *(AETR)*
+   - Click **Write Params**.
+3. **Configure Flight Modes on Channel 6 (`CONFIG → Flight Modes` or `SETUP → Flight Modes`):**
+   - Confirm **`Current PWM:`** now reads **`6: ...`** instead of `5: 0` when flipping `SwC`.
+   - Assign **Flight Mode 1 = `Stabilize`**, **Flight Mode 4 = `AltHold`**, **Flight Mode 6 = `Loiter`**, then click **Save Modes**.
+4. **Add `RC5_OPTION` in `CONFIG → User Params` using `Modify`:**
+   - Open **CONFIG → User Params** (notice only `RC6_OPTION`–`RC14_OPTION` appear initially).
+   - Click the green **`Modify`** button at the top.
+   - In the **`Params` (`Enter Param Names`)** popup box, add **`RC5_OPTION`** at the front of the comma-separated list:
+     ```text
+     RC5_OPTION,RC6_OPTION,RC7_OPTION,RC8_OPTION,RC9_OPTION,RC10_OPTION,RC11_OPTION,RC12_OPTION,RC13_OPTION,RC14_OPTION
+     ```
+   - Click **OK**. `RC5_OPTION` now appears in the **User Params** dropdown list!
+5. **Assign `ArmDisarm` (`153`) to Channel 5 (`RC5_OPTION`):**
+   - In **CONFIG → User Params**, set **`RC5_OPTION`** dropdown to **`ArmDisarm`** (parameter value **`153`**).
+   - Ensure **`RC6_OPTION`** is set to **`Do Nothing`** (`0`), since Channel 6 is now used by Flight Modes (`FLTMODE_CH = 6`).
+   - Click **Write Params** (or save in Full Parameter List) and **reboot** the Pixhawk 6C.
 
-| Parameter | Value | Purpose |
-| :--- | :--- | :--- |
-| **`RC_PROTOCOLS`** | **`6`** | Bitmask `2 (PPM) + 4 (IBUS)` — dedicated to FlySky PPM/i-BUS |
-| **`RC5_OPTION`** | **`153`** | Assigns **Channel 5 (`SwA`)** in **User Params** as **Arm/Disarm** switch |
-| **`FLTMODE_CH`** | **`6`** | Assigns **Channel 6 (`SwC`)** as the 3-position Flight Mode switch |
-| **`BRD_SAFETY_DEFLT`** | `0` | Disables physical safety switch lock (standalone GPS has no button) |
-| **`MOT_PWM_TYPE`** | `0` | Normal PWM output required for Readytosky 40A ESCs on `I/O PWM OUT 1–4` |
-| **`FS_THR_ENABLE`** | `1` | Enables Radio Throttle Failsafe (RTL on TX signal loss) |
-| **`FS_THR_VALUE`** | `975` | Triggers failsafe when Channel 3 Throttle drops below `975` µs |
-| **`RCMAP_ROLL / PITCH / THROTTLE / YAW`** | `1 / 2 / 3 / 4` | Standard FlySky AETR channel order |
+| 1. `CONFIG → Full Parameter List` (`FLTMODE_CH = 6`, `RC_PROTOCOLS = 6`) | 2. `CONFIG → Flight Modes` (`Current PWM` switches from `5` to `6`) | 3. `CONFIG → User Params` (Click `Modify` to add `RC5_OPTION`) |
+| :---: | :---: | :---: |
+| ![Mission Planner Full Parameter List](./images/calibration/cal_07_full_parameter_list_mp.png) | ![Mission Planner CONFIG Flight Modes Screen](./images/calibration/cal_07_config_flight_modes_ch_mp.png) | ![Mission Planner User Params Modify Button](./images/calibration/cal_07_user_params_modify_mp.jpg) |
+| *Image Ref:* `./images/calibration/cal_07_full_parameter_list_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_config_flight_modes_ch_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_user_params_modify_mp.jpg` (Mission Planner `CONFIG → User Params` capture) |
 
-   - Click **Write Params** and **reboot** the Pixhawk 6C.
+### Summary of Core `CONFIG` Parameters
 
-| `CONFIG → Full Parameter List` (`RC_PROTOCOLS`, `RC5_OPTION`) | Verify Switch Exceeds `1800` µs (`Radio Calibration`) |
+| Parameter | Value | Where Set | Purpose |
+| :--- | :---: | :--- | :--- |
+| **`RC_PROTOCOLS`** | **`6`** | `Full Parameter List` | Bitmask `2 (PPM) + 4 (IBUS)` — dedicated to FlySky PPM/i-BUS |
+| **`FLTMODE_CH`** | **`6`** | `Full Parameter List` | Moves Flight Modes from CH5 to **Channel 6 (`SwC`)** |
+| **`RC5_OPTION`** | **`153`** | `User Params` *(via `Modify`)* | Assigns **Channel 5 (`SwA`)** as **`ArmDisarm`** |
+| **`RC6_OPTION`** | **`0`** | `User Params` | **`Do Nothing`** (keeps CH6 dedicated solely to Flight Modes) |
+| **`BRD_SAFETY_DEFLT`** | `0` | `Full Parameter List` | Disables physical safety switch lock (standalone GPS has no button) |
+| **`MOT_PWM_TYPE`** | `0` | `Full Parameter List` | Normal PWM output required for Readytosky 40A ESCs on `I/O PWM OUT 1–4` |
+| **`FS_THR_ENABLE`** | `1` | `Full Parameter List` | Enables Radio Throttle Failsafe (RTL on TX signal loss) |
+| **`FS_THR_VALUE`** | `975` | `Full Parameter List` | Triggers failsafe when Channel 3 Throttle drops below `975` µs |
+
+### B. Verify Switch Extremes & Flight Modes (`Setup → Mandatory Hardware`)
+1. Open **Setup → Mandatory Hardware → Radio Calibration** and flip **`SwA` (CH5)** Down—verify **Radio 5** exceeds **`1800` µs** (`~2000` µs).
+2. Open **Setup → Mandatory Hardware → Flight Modes**, flip **`SwC` (CH6)** through its 3 positions, and confirm **Mode 1 (`Stabilize`)**, **Mode 4 (`AltHold`)**, and **Mode 6 (`Loiter`)** highlight cleanly, then click **Save Modes**.
+
+| Verify Switch Exceeds `1800` µs (`Radio Calibration`) | Flight Modes Screen (`Save Modes`) |
 | :---: | :---: |
-| ![Mission Planner Full Parameter List](./images/calibration/cal_07_full_parameter_list_mp.png) | ![Mission Planner Auxiliary Switch Check](./images/calibration/cal_07_aux_switch_check_mp.png) |
-| *Image Ref:* `./images/calibration/cal_07_full_parameter_list_mp.png` — [ArduPilot MP Configuration](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_aux_switch_check_mp.png` — [ArduPilot Auxiliary Functions](https://ardupilot.org/copter/docs/common-auxiliary-functions.html) |
-
-### B. Assign Flight Modes (`SwC` on Channel 6)
-1. Open **Setup → Mandatory Hardware → Flight Modes** (confirm **`Current PWM: 6: ...`** once `FLTMODE_CH = 6`).
-2. Flip `SwC` through its 3 positions and confirm the green highlight jumps between **Flight Mode 1**, **Flight Mode 4**, and **Flight Mode 6**.
-3. Assign **Mode 1 = `Stabilize`**, **Mode 4 = `AltHold`**, **Mode 6 = `Loiter`**, then click **Save Modes**.
-
-![Mission Planner Flight Modes Screen](./images/calibration/cal_07_flight_modes_mp.png)
-*Image Ref:* `./images/calibration/cal_07_flight_modes_mp.png` — [ArduPilot RC Transmitter Flight Mode Configuration](https://ardupilot.org/copter/docs/common-rc-transmitter-flight-mode-configuration.html)
+| ![Mission Planner Auxiliary Switch Check](./images/calibration/cal_07_aux_switch_check_mp.png) | ![Mission Planner Flight Modes Screen](./images/calibration/cal_07_flight_modes_mp.png) |
+| *Image Ref:* `./images/calibration/cal_07_aux_switch_check_mp.png` — [ArduPilot Auxiliary Functions](https://ardupilot.org/copter/docs/common-auxiliary-functions.html) | *Image Ref:* `./images/calibration/cal_07_flight_modes_mp.png` — [ArduPilot Flight Mode Setup](https://ardupilot.org/copter/docs/common-rc-transmitter-flight-mode-configuration.html) |
 
 ### C. Radio Throttle Failsafe Setup (Required for FlySky PPM)
 Because analog PPM does not transmit a digital link-loss flag, configure the transmitter hardware failsafe:

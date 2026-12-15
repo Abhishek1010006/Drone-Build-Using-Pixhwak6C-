@@ -85,28 +85,38 @@ Perform this once so all four **Readytosky 40A ESCs** learn the Pixhawk 6C's exa
 
 ## Step 4: Arming Setup (`RC_PROTOCOLS = 6`, Channel 5 Arm/Disarm in `User Params`) & Failsafe Bench Test
 
-### A. Configuring `RC_PROTOCOLS = 6` and Channel 5 Arm/Disarm (`RC5_OPTION = 153`)
-Before arming via your FlySky switch, configure the RC protocol bitmask and Channel 5 auxiliary arming function:
+### A. Configuring `RC_PROTOCOLS = 6`, Channel 6 Flight Modes & Channel 5 Arm/Disarm (`User Params → Modify`)
+Before arming via your FlySky switch, move **Flight Modes** to **Channel 6 (`FLTMODE_CH = 6`)**, add **`RC5_OPTION`** inside **`CONFIG → User Params`**, and map **`ArmDisarm` (`153`)** to **Channel 5 (`SwA`)**:
 
 1. **On FlySky FS-i6 / FS-i6X Transmitter:**
    - Open `Menu → Functions setup → Aux. channels`:
      - Assign **`Channel 5 = SwA`** *(2-position Arm/Disarm switch)*.
      - Assign **`Channel 6 = SwC`** *(3-position Flight Mode switch)*.
-2. **In Mission Planner (`CONFIG` Tab):**
-   - Open **CONFIG → Full Parameter List** and set **`RC_PROTOCOLS = 6`** (`Bit 1 [2 = PPM] + Bit 2 [4 = IBUS] = 6`) so Pixhawk cleanly decodes FlySky PPM/i-BUS.
-   - Open **CONFIG → User Params** (or **Full Parameter List**) and set:
-     - **`RC5_OPTION = 153`** (*ArmDisarm* mapped to **Channel 5 / `SwA`**).
-     - **`FLTMODE_CH = 6`** (*Flight Modes* mapped to **Channel 6 / `SwC`**).
-     - **`ARMING_CHECK = 1`** (All pre-arm checks enabled).
-     - **`FS_THR_ENABLE = 1`** and **`FS_THR_VALUE = 975`**.
-   - Click **Write Params** and **reboot** the Pixhawk 6C.
-3. **Verify Switch PWM Range (`Setup → Mandatory Hardware → Radio Calibration`):**
-   - Flip **`SwA` (Channel 5)** Down and verify **Radio 5** goes above **`1800` µs** (`~2000` µs); flip Up to confirm **`~1000` µs**.
+2. **Move Flight Modes to Channel 6 & Set `RC_PROTOCOLS = 6` (`CONFIG → Full Parameter List`):**
+   - Open **CONFIG → Full Parameter List** and set:
+     - **`RC_PROTOCOLS = 6`** (`Bit 1 [2 = PPM] + Bit 2 [4 = IBUS] = 6`) for FlySky PPM/i-BUS.
+     - **`FLTMODE_CH = 6`** (moves Flight Modes off Channel 5 onto **Channel 6 / `SwC`**).
+     - **`ARMING_CHECK = 1`**, **`FS_THR_ENABLE = 1`**, **`FS_THR_VALUE = 975`**.
+   - Click **Write Params**, then confirm in **CONFIG → Flight Modes** that `Current PWM` responds on channel **`6`** when flipping `SwC`.
+3. **Add `RC5_OPTION` via `CONFIG → User Params → Modify`:**
+   - Open **CONFIG → User Params** (by default, only `RC6_OPTION`–`RC14_OPTION` are shown).
+   - Click the green **`Modify`** button at the top.
+   - In the **`Enter Param Names`** box, prepend **`RC5_OPTION,`** to the list (`RC5_OPTION,RC6_OPTION,RC7_OPTION,...`) and click **OK**.
+4. **Assign `ArmDisarm` (`153`) to Channel 5:**
+   - Set the newly added **`RC5_OPTION`** dropdown to **`ArmDisarm`** (`153`), and keep **`RC6_OPTION`** on **`Do Nothing`** (`0`).
+   - Write/save parameters and **reboot** the Pixhawk 6C.
+5. **Verify Switch PWM Range (`Setup → Mandatory Hardware → Radio Calibration`):**
+   - Flip **`SwA` (Channel 5)** Down and verify **Radio 5** exceeds **`1800` µs** (`~2000` µs); flip Up to confirm **`~1000` µs**.
 
-| `CONFIG → Full Parameter List` (`RC_PROTOCOLS = 6` / `User Params`) | Verify Channel 5 High (`> 1800` µs) | `DATA` HUD (`DISARMED` & `Messages` Tab) |
+| 1. `CONFIG → Full Parameter List` (`FLTMODE_CH = 6`, `RC_PROTOCOLS = 6`) | 2. `CONFIG → Flight Modes` (`SwC` on Channel 6) | 3. `CONFIG → User Params` (Click `Modify` → Add `RC5_OPTION`) |
 | :---: | :---: | :---: |
-| ![Mission Planner Full Parameter List](./images/calibration/cal_07_full_parameter_list_mp.png) | ![Mission Planner Aux Switch High Check](./images/calibration/cal_07_aux_switch_check_mp.png) | ![Mission Planner DATA HUD and Messages Tab](./images/calibration/cal_11_hud_disarmed_messages_mp.png) |
-| *Image Ref:* `./images/calibration/cal_07_full_parameter_list_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_aux_switch_check_mp.png` — [ArduPilot Auxiliary Functions](https://ardupilot.org/copter/docs/common-auxiliary-functions.html) | *Image Ref:* `./images/calibration/cal_11_hud_disarmed_messages_mp.png` — [ArduPilot Flight Data Screen](https://ardupilot.org/planner/docs/mission-planner-flight-data.html) |
+| ![Mission Planner Full Parameter List](./images/calibration/cal_07_full_parameter_list_mp.png) | ![Mission Planner CONFIG Flight Modes Screen](./images/calibration/cal_07_config_flight_modes_ch_mp.png) | ![Mission Planner User Params Modify Button](./images/calibration/cal_07_user_params_modify_mp.jpg) |
+| *Image Ref:* `./images/calibration/cal_07_full_parameter_list_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_config_flight_modes_ch_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_user_params_modify_mp.jpg` (Mission Planner `CONFIG → User Params` capture) |
+
+| 4. Verify Channel 5 High (`> 1800` µs) | 5. `DATA` HUD (`DISARMED` / `ARMED` & `Messages` Tab) |
+| :---: | :---: |
+| ![Mission Planner Aux Switch High Check](./images/calibration/cal_07_aux_switch_check_mp.png) | ![Mission Planner DATA HUD and Messages Tab](./images/calibration/cal_11_hud_disarmed_messages_mp.png) |
+| *Image Ref:* `./images/calibration/cal_07_aux_switch_check_mp.png` — [ArduPilot Auxiliary Functions](https://ardupilot.org/copter/docs/common-auxiliary-functions.html) | *Image Ref:* `./images/calibration/cal_11_hud_disarmed_messages_mp.png` — [ArduPilot Flight Data Screen](https://ardupilot.org/planner/docs/mission-planner-flight-data.html) |
 
 ### B. LED State & Pre-Arm Verification (Props Off)
 

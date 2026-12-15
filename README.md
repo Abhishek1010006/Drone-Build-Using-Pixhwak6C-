@@ -58,9 +58,11 @@ Pixhawk 6C Quadcopter Build & Calibration Tutorial/
     │   ├── cal_06_radio_calibration_mp.png
     │   ├── cal_06_radio_calibration_done.jpg
     │   ├── cal_07_aux_switch_check_mp.png
+    │   ├── cal_07_config_flight_modes_ch_mp.png
     │   ├── cal_07_flight_modes_mp.png
     │   ├── cal_07_full_parameter_list_mp.png
     │   ├── cal_07_radio_failsafe_mp.png
+    │   ├── cal_07_user_params_modify_mp.jpg
     │   ├── cal_08_servo_output_1000us.png
     │   ├── cal_09_esc_calibration_mp.png
     │   ├── cal_10_remove_props_warning.png
@@ -161,5 +163,5 @@ Every external image stored under `./images/` was retrieved from official projec
 | **PX4 Autopilot User Guide** | [Pixhawk 6C Quick Start](https://docs.px4.io/main/en/assembly/quick_start_pixhawk6c.html) | `hw_00_pixhawk6c_orientation.jpg`, `hw_08_09_gps_orientation_official.jpg` |
 | **ArduPilot Hardware Docs** | [Holybro Pixhawk 6C Overview](https://ardupilot.org/copter/docs/common-holybro-pixhawk6C.html) | `hw_00_pixhawk6c_overview.png` |
 | **ArduPilot Copter Docs** | [Frame Type](https://ardupilot.org/copter/docs/frame-type-configuration.html), [Accel](https://ardupilot.org/copter/docs/common-accelerometer-calibration.html), [Compass](https://ardupilot.org/copter/docs/common-compass-calibration-in-mission-planner.html), [Radio](https://ardupilot.org/copter/docs/common-radio-control-calibration.html), [FlySky RC](https://ardupilot.org/copter/docs/common-flysky-rc.html), [Aux Functions](https://ardupilot.org/copter/docs/common-auxiliary-functions.html), [Flight Modes](https://ardupilot.org/copter/docs/common-rc-transmitter-flight-mode-configuration.html), [Failsafe](https://ardupilot.org/copter/docs/radio-failsafe.html), [ESC & Motors](https://ardupilot.org/copter/docs/connect-escs-and-motors.html), [ESC Cal](https://ardupilot.org/copter/docs/esc-calibration.html), [SiK Telemetry](https://ardupilot.org/copter/docs/common-sik-telemetry-radio.html), [LEDs Meaning](https://ardupilot.org/copter/docs/common-leds-pixhawk.html) | `cal_02_*`–`cal_07_*`, `cal_10_*`, `hw_03_04_esc_motor_bullets_official.jpg`, `hw_05_flysky_*`, `images/leds/rgb_*.gif` |
-| **ArduPilot Mission Planner Docs** | [Loading Firmware](https://ardupilot.org/planner/docs/common-loading-firmware-onto-pixhawk.html), [Configuration & Tuning](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html), [Flight Data](https://ardupilot.org/planner/docs/mission-planner-flight-data.html) | `cal_02_connect_com_port_mp.png`, `cal_07_full_parameter_list_mp.png`, `cal_11_hud_disarmed_messages_mp.png` |
-| **Local Bench Build & Uploads** | Real drone hardware photos, F450 PDB soldering diagrams, Holybro PWM breakout pinout & Mission Planner 1.3.82 captures | `hw_*_real.png`, `hw_*_diagram.*`, `hw_01_f450_pdb_*`, `hw_03_04_pwm_breakout_pinout.jpg`, `cal_01_*`, `cal_08_*`, `cal_09_*`, `err_*` |
+| **ArduPilot Mission Planner Docs** | [Loading Firmware](https://ardupilot.org/planner/docs/common-loading-firmware-onto-pixhawk.html), [Configuration & Tuning](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html), [Flight Data](https://ardupilot.org/planner/docs/mission-planner-flight-data.html) | `cal_02_connect_com_port_mp.png`, `cal_07_config_flight_modes_ch_mp.png`, `cal_07_full_parameter_list_mp.png`, `cal_11_hud_disarmed_messages_mp.png` |
+| **Local Bench Build & Uploads** | Real drone hardware photos, F450 PDB soldering diagrams, Holybro PWM breakout pinout & Mission Planner captures | `hw_*_real.png`, `hw_*_diagram.*`, `hw_01_f450_pdb_*`, `hw_03_04_pwm_breakout_pinout.jpg`, `cal_01_*`, `cal_07_user_params_modify_mp.jpg`, `cal_08_*`, `cal_09_*`, `err_*` |
