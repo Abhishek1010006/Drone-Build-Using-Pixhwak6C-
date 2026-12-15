@@ -1,8 +1,8 @@
 # 03 — ESC Calibration, Motor Testing & Arming Setup
 
-[← Previous: 02 — Firmware & Configuration](./02_Firmware_and_Configuration.md) | [Table of Contents](./README.md) | [Next: 04 — Thrust & Payload Analysis →](./Thrust_and_Payload_Analysis.md) | **Guide 3 of 3**
+[← Previous: 02 — Firmware & Configuration](./02_Firmware_and_Configuration.md) | [Table of Contents](./README.md) | [Next: 04 — Thrust & Payload Analysis →](./Thrust_and_Payload_Analysis.md)
 
-This guide covers verifying **Servo Output** signals, calibrating the **Readytosky 40A ESCs** (over USB or wireless Telemetry), running props-off **Motor Test** to verify **EMAX MT2213 935KV** Quad-X order & spin directions, configuring safe **Arming / Disarming**, and resolving motor/ESC errors encountered during bench testing.
+This guide covers verifying **Servo Output** signals, calibrating the **Readytosky 40A ESCs** (over USB or wireless Telemetry), running props-off **Motor Test** to verify **EMAX MT2213 935KV** Quad-X order & spin directions, configuring **Channel 5 Arm/Disarm (`RC5_OPTION = 153`)** with **`RC_PROTOCOLS = 6`** in **User Params**, interpreting **LED colors** at every powered stage, and resolving bench errors.
 
 > **CRITICAL SAFETY WARNING:** **REMOVE ALL PROPELLERS** from all 4 motors before connecting a LiPo battery for ESC calibration, Motor Test, or bench arming checks.
 
@@ -12,6 +12,8 @@ This guide covers verifying **Servo Output** signals, calibrating the **Readytos
 ---
 
 ## Step 1: Verify Servo Output & ESC Protocol (`MOT_PWM_TYPE = 0`)
+
+> **LED Behavior While Powered:** **`PWR`** green on `I/O` & `FMU`; **`ACT`** blinking blue; external RGB LED **Flashing Blue** (disarmed, no GPS indoors).
 
 1. Connect to Mission Planner (USB `115200` baud or Telemetry `57600` baud) with **all propellers removed**.
 2. Open **CONFIG → Full Parameter List** and verify:
@@ -29,6 +31,8 @@ This guide covers verifying **Servo Output** signals, calibrating the **Readytos
 
 ## Step 2: Semi-Automatic ESC Calibration (USB or Wireless Telemetry)
 
+> **LED Behavior While Powered:** On LiPo power-up with `ESC_CALIBRATION = 3`, Pixhawk's main RGB LED flashes **Red / Blue / Yellow** together while sending `2000` µs → `1000` µs endpoints; after final reboot, RGB returns to **Flashing Blue** (or **Flashing Green** outdoors).
+
 Perform this once so all four **Readytosky 40A ESCs** learn the Pixhawk 6C's exact `1000–2000` µs throttle endpoints.
 
 1. Confirm **all propellers are removed**.
@@ -39,7 +43,7 @@ Perform this once so all four **Readytosky 40A ESCs** learn the Pixhawk 6C's exa
 3. **Power-Cycle the LiPo Battery:**
    - Unplug the LiPo battery (and USB if connected) and wait **5 seconds**. *(Your wireless telemetry link will drop temporarily—this is normal.)*
    - Plug the LiPo battery back in.
-   - Watch the Pixhawk main LED flash **red / blue / yellow** together:
+   - Watch the Pixhawk main LED flash **Red / Blue / Yellow** together:
      - If you have a physical safety switch, press and hold it until solid red.
      - With `BRD_SAFETY_DEFLT = 0`, the Pixhawk automatically sends max throttle (`2000` µs) then drops to min throttle (`1000` µs).
    - Listen for the ESC **high-throttle beep** followed immediately by the **low-throttle arming chime**.
@@ -54,7 +58,9 @@ Perform this once so all four **Readytosky 40A ESCs** learn the Pixhawk 6C's exa
 
 ## Step 3: Bench Motor Test & Quad-X Spin Direction Check
 
-> **Important Distinction (Numbers vs. Letters):** ArduCopter uses **numbers (1–4)** for physical `I/O PWM OUT` pins, and **letters (A–D)** in Mission Planner's **Motor Test**—which always steps **clockwise around the frame starting from Front-Right**. Because `Main 1–4` are wired diagonally (`1=FR`, `2=RL`, `3=FL`, `4=RR`), the test buttons map as shown below!
+> **LED Behavior While Powered:** **Flashing Blue** (motors remain disarmed while Mission Planner spins one motor at a time via MAVLink).
+
+> **Important Distinction (Numbers vs. Letters):** ArduCopter uses **numbers (1–4)** for physical `I/O PWM OUT` pins, and **letters (A–D)** in Mission Planner's **Motor Test**—which always steps **clockwise around the frame starting from Front-Right**. Because `Main 1–4` are wired diagonally (`1=FR`, `2=RL`, `3=FL`, `4=RR`), the test buttons map as shown below.
 
 1. Ensure **all propellers are removed** and the **LiPo battery is connected** (USB power alone cannot spin brushless motors).
 2. Scroll down the left sidebar to **Setup → Optional Hardware → Motor Test**.
@@ -77,24 +83,53 @@ Perform this once so all four **Readytosky 40A ESCs** learn the Pixhawk 6C's exa
 
 ---
 
-## Step 4: Arming, Disarming & Failsafe Bench Validation (Props Off)
+## Step 4: Arming Setup (`RC_PROTOCOLS = 6`, Channel 5 Arm/Disarm in `User Params`) & Failsafe Bench Test
 
-Before mounting propellers outdoors, restore all safety checks and validate arming and failsafe behavior on the bench **with propellers removed**:
+### A. Configuring `RC_PROTOCOLS = 6` and Channel 5 Arm/Disarm (`RC5_OPTION = 153`)
+Before arming via your FlySky switch, configure the RC protocol bitmask and Channel 5 auxiliary arming function:
 
-1. **Restore Safety Checks (`CONFIG → Full Parameter List`):**
-   - Set **`ARMING_CHECK = 1`** (All pre-arm checks enabled).
-   - Set **`FS_THR_ENABLE = 1`** and **`FS_THR_VALUE = 975`**.
-   - Confirm **`RC6_OPTION = 153`** (*ArmDisarm* on FlySky `SwA`).
-   - Click **Write Params** and reboot.
-2. **Pre-Arm Checklist (`DATA → Messages` must show zero `PreArm:` errors):**
-   - FlySky transmitter powered ON, **Throttle stick at 0% (bottom)**, **`SwC` in `Stabilize`** (indoor bench test without GPS lock; `Loiter` requires a 3D GPS fix).
-   - **`SwA` (CH6) in Disarmed (Up) position**.
-3. **Arming Methods:**
-   - **Toggle Switch Arming (Recommended):** With Throttle at 0%, flip **`SwA` (CH6) Down** (`~2000` µs) → Mission Planner HUD displays **`ARMED`** and all 4 motors spin gently at idle (`MOT_SPIN_ARM`). Flip **`SwA` Up** (`~1000` µs) to **DISARM** immediately.
-   - **Stick Arming (Backup):** Hold Throttle stick **Bottom-Right** for 3–4 seconds to arm; hold **Bottom-Left** to disarm.
-4. **Failsafe Bench Test (Props Off):**
+1. **On FlySky FS-i6 / FS-i6X Transmitter:**
+   - Open `Menu → Functions setup → Aux. channels`:
+     - Assign **`Channel 5 = SwA`** *(2-position Arm/Disarm switch)*.
+     - Assign **`Channel 6 = SwC`** *(3-position Flight Mode switch)*.
+2. **In Mission Planner (`CONFIG` Tab):**
+   - Open **CONFIG → Full Parameter List** and set **`RC_PROTOCOLS = 6`** (`Bit 1 [2 = PPM] + Bit 2 [4 = IBUS] = 6`) so Pixhawk cleanly decodes FlySky PPM/i-BUS.
+   - Open **CONFIG → User Params** (or **Full Parameter List**) and set:
+     - **`RC5_OPTION = 153`** (*ArmDisarm* mapped to **Channel 5 / `SwA`**).
+     - **`FLTMODE_CH = 6`** (*Flight Modes* mapped to **Channel 6 / `SwC`**).
+     - **`ARMING_CHECK = 1`** (All pre-arm checks enabled).
+     - **`FS_THR_ENABLE = 1`** and **`FS_THR_VALUE = 975`**.
+   - Click **Write Params** and **reboot** the Pixhawk 6C.
+3. **Verify Switch PWM Range (`Setup → Mandatory Hardware → Radio Calibration`):**
+   - Flip **`SwA` (Channel 5)** Down and verify **Radio 5** goes above **`1800` µs** (`~2000` µs); flip Up to confirm **`~1000` µs**.
+
+| `CONFIG → Full Parameter List` (`RC_PROTOCOLS = 6` / `User Params`) | Verify Channel 5 High (`> 1800` µs) | `DATA` HUD (`DISARMED` & `Messages` Tab) |
+| :---: | :---: | :---: |
+| ![Mission Planner Full Parameter List](./images/calibration/cal_07_full_parameter_list_mp.png) | ![Mission Planner Aux Switch High Check](./images/calibration/cal_07_aux_switch_check_mp.png) | ![Mission Planner DATA HUD and Messages Tab](./images/calibration/cal_11_hud_disarmed_messages_mp.png) |
+| *Image Ref:* `./images/calibration/cal_07_full_parameter_list_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_aux_switch_check_mp.png` — [ArduPilot Auxiliary Functions](https://ardupilot.org/copter/docs/common-auxiliary-functions.html) | *Image Ref:* `./images/calibration/cal_11_hud_disarmed_messages_mp.png` — [ArduPilot Flight Data Screen](https://ardupilot.org/planner/docs/mission-planner-flight-data.html) |
+
+### B. LED State & Pre-Arm Verification (Props Off)
+
+| Stage / Action | Expected LED Color | Visual | HUD / Behavior |
+| :--- | :--- | :---: | :--- |
+| **Pre-Arm Blocked** | **Double-Flashing Yellow** | ![PreArm Fail LED](./images/leds/rgb_prearmfail.gif) | Open `DATA → Messages` to fix `PreArm:` blocker |
+| **Ready (Indoors, No GPS)** | **Flashing Blue** | ![Flashing Blue LED](./images/leds/rgb_bad_gps.gif) | Ready to arm in `Stabilize` / `AltHold` |
+| **Ready (Outdoors, 3D Fix)** | **Flashing Green** | ![Flashing Green LED](./images/leds/rgb_good_gps.gif) | Ready to arm in all modes incl. `Loiter` / `RTL` |
+| **ARMED (Indoors, No GPS)** | **Solid Blue** | ![Solid Blue Armed](./images/leds/rgb_armed_nogps.gif) | HUD displays **`ARMED`**; motors spin at idle |
+| **ARMED (Outdoors, 3D Fix)** | **Solid Green** | ![Solid Green Armed](./images/leds/rgb_armed.gif) | HUD displays **`ARMED`**; ready for takeoff |
+| **Radio Failsafe Triggered** | **Single-Flashing Yellow** | ![Control Failsafe LED](./images/leds/rgb_controlfs.gif) | HUD flashes **`Radio Failsafe`** when TX is turned off |
+
+### C. Bench Arming & Failsafe Test Steps (Props Off)
+1. **Pre-Arm Checklist (`DATA → Messages` shows zero `PreArm:` errors):**
+   - FlySky transmitter ON, **Throttle stick at `0%` (bottom)**, **`SwC` (CH6) in `Stabilize`** (indoors without GPS lock; `Loiter` requires a 3D GPS fix).
+   - **`SwA` (CH5) in Disarmed (Up, `~1000` µs)** position.
+2. **Arm / Disarm via Channel 5 (`SwA`):**
+   - With Throttle at `0%`, flip **`SwA` (CH5) Down** (`~2000` µs) → LED turns **Solid Blue** (indoors) or **Solid Green** (outdoors), HUD displays **`ARMED`**, and all 4 motors spin gently at idle (`MOT_SPIN_ARM`).
+   - Flip **`SwA` Up** (`~1000` µs) to **DISARM** immediately.
+   - *(Backup Stick Arming: Hold Throttle **Bottom-Right** for 3–4 s to arm; **Bottom-Left** to disarm.)*
+3. **Failsafe Bench Test:**
    - Arm in `Stabilize` at idle, then switch **OFF** the FlySky transmitter.
-   - Confirm Mission Planner HUD flashes **`Radio Failsafe`** and Channel 3 drops below `975` µs.
+   - Confirm LED flashes **Yellow**, Mission Planner HUD flashes **`Radio Failsafe`**, and Channel 3 drops below `975` µs.
 
 ---
 
@@ -118,20 +153,20 @@ Before mounting propellers outdoors, restore all safety checks and validate armi
 - **Symptom:** As soon as the LiPo is plugged in and motor outputs unlock, all 4 motors emit continuous rapid error beeps even though `Servo Output` shows `1000` µs.
 - **Root Cause:**
   1. `MOT_PWM_TYPE` was set to a DShot mode (`4`, `5`, or `6`), which `I/O PWM OUT (Main 1–4)` cannot output without `BRD_IO_DSHOT`.
-  2. ESC signal plugs were inserted upside down (Signal on Ground pin).
+  2. ESC signal plugs were inserted upside down on the Holybro PWM Breakout Board.
   3. `ESC_CALIBRATION` was stuck at `2` or `3`, or the ESCs had not learned the `1000–2000` µs range.
 - **Fix:**
-  1. Confirm ESC plugs sit in **`I/O PWM OUT` Main 1–4** with proper Signal / `+5V` / `GND` polarity.
+  1. Confirm ESC plugs sit in **`PWM OUT 1–4`** matching `S`, `+`, `-` polarity.
   2. Set `MOT_PWM_TYPE = 0` and `ESC_CALIBRATION = 0` in **Full Parameter List**, write params, and reboot.
   3. Run **Step 2 (Semi-Automatic ESC Calibration)** above.
 
-### Issue 3: Drone Refuses to Arm When Flipping `SwA`
-- **Symptom:** Flipping `SwA` (CH6) does not arm the drone.
-- **Root Cause:** Active `PreArm:` blocker (most commonly trying to arm in `Loiter` indoors without a 3D GPS fix, Throttle stick not at 0%, or `RC6_OPTION` not saved as `153`).
+### Issue 3: Drone Refuses to Arm When Flipping Channel 5 (`SwA`)
+- **Symptom:** Flipping `SwA` (CH5) does not arm the drone (LED double-flashes **Yellow**).
+- **Root Cause:** Active `PreArm:` blocker—most commonly trying to arm in `Loiter` indoors without a 3D GPS fix, Throttle stick not at `0%`, `RC_PROTOCOLS` not set to `6` (or `1`), or `RC5_OPTION` not saved as `153`.
 - **Fix:**
   1. Check **DATA → Messages** for the exact `PreArm:` message.
-  2. Switch `SwC` (CH5) to **`Stabilize`** for indoor props-off arming tests.
-  3. Confirm Throttle stick is at absolute minimum and `RC6_OPTION = 153`.
+  2. Switch `SwC` (CH6) to **`Stabilize`** for indoor props-off arming tests.
+  3. Confirm Throttle stick is at absolute minimum, `RC_PROTOCOLS = 6`, `RC5_OPTION = 153`, and Radio 5 exceeds `1800` µs when flipped ON.
 
 ---
 
