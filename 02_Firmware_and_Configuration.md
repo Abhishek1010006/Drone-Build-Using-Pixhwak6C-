@@ -2,7 +2,7 @@
 
 [← Previous: 01 — Hardware Connections](./01_Hardware_Connections.md) | [Table of Contents](./README.md) | [Next: 03 — Testing & Arming Setup →](./03_Testing_and_Arming_Setup.md)
 
-This guide walks through every software step in **Mission Planner** using **real Mission Planner screenshots** (local build captures + official images from [ArduPilot Docs](https://ardupilot.org/copter/)): flashing ArduCopter onto the **Pixhawk 6C**, understanding **Pixhawk 6C & RGB LED status colors** at every powered step, selecting the right Windows COM port, running mandatory calibrations, configuring **`RC_PROTOCOLS = 6` (PPM + i-BUS)**, **`RC5_OPTION = 153` (Channel 5 Arm/Disarm)** in **User Params**, Flight Modes, and Radio Failsafe.
+This guide walks through every software step in **Mission Planner** using **real Mission Planner screenshots** (local build captures + official images from [ArduPilot Docs](https://ardupilot.org/copter/)): flashing ArduCopter onto the **Pixhawk 6C**, understanding **Pixhawk 6C & RGB LED status colors** at every powered step, selecting the right Windows COM port, running mandatory calibrations, configuring **`RC_PROTOCOLS = 6` (PPM + i-BUS)** and **Rudder Arming (`ARMING_RUDDER = 2`)** in **Full Parameter List**, setting up **Flight Modes on Channel 6 (`FLTMODE_CH = 6`, `SwC` → `Stabilize` / `Auto` / `RTL`)**, and configuring Radio Failsafe.
 
 ---
 
@@ -18,7 +18,7 @@ Once the Pixhawk 6C is powered via USB or `POWER1`, two sets of LEDs report boar
 | RGB LED Pattern | Visual Preview | Meaning | Action / Step Context |
 | :--- | :---: | :--- | :--- |
 | **Red & Blue Alternating** | ![Initializing LED](./images/leds/rgb_initializing.gif) | **Booting / Gyro Calibration** | Hold drone completely still during initial power-up (`Step 2`). |
-| **Flashing Blue** | ![Flashing Blue LED](./images/leds/rgb_bad_gps.gif) | **Disarmed, No 3D GPS Lock** | Normal indoors during `Frame`, `Accel`, `Radio`, and `User Params` setup. |
+| **Flashing Blue** | ![Flashing Blue LED](./images/leds/rgb_bad_gps.gif) | **Disarmed, No 3D GPS Lock** | Normal indoors during `Frame`, `Accel`, `Radio`, and `Full Parameter List` setup. |
 | **Flashing Green** | ![Flashing Green LED](./images/leds/rgb_good_gps.gif) | **Disarmed, 3D GPS Lock Ready** | Outdoors with good GPS fix; ready to arm (`Step 4` in Guide 03). |
 | **Double-Flashing Yellow** | ![Pre-Arm Fail LED](./images/leds/rgb_prearmfail.gif) | **Pre-Arm Check Failed** | Check `DATA → Messages` in Mission Planner for exact `PreArm:` reason. |
 | **Single-Flashing Yellow** | ![Radio Failsafe LED](./images/leds/rgb_controlfs.gif) | **Radio Throttle Failsafe** | TX off or signal lost (`FS_THR_VALUE` triggered). |
@@ -120,7 +120,7 @@ After flashing, Windows creates **two** virtual COM ports for the Pixhawk 6C:
 
 1. Power on your bound FlySky FS-i6 / FS-i6X transmitter (**System → RX Setup → Output mode = `PPM`**).
 2. Navigate to **Setup → Mandatory Hardware → Radio Calibration** and confirm the green bars respond to:
-   - `CH1`: Roll | `CH2`: Pitch | `CH3`: Throttle | `CH4`: Yaw | `CH5`: `SwA` (or `SwC`) | `CH6`: `SwC` (or `SwA`).
+   - `CH1`: Roll | `CH2`: Pitch | `CH3`: Throttle | `CH4`: Yaw | `CH6`: `SwC` (3-position Flight Modes).
 3. Click **Calibrate Radio**, move all sticks and switches to their physical extremes (`~1000–2000` µs; high switch value must exceed `1800` µs).
 4. Center Roll, Pitch, and Yaw, set **Throttle to minimum (bottom)**, and click **Click when Done** → **OK**.
 
@@ -131,71 +131,74 @@ After flashing, Windows creates **two** virtual COM ports for the Pixhawk 6C:
 
 ---
 
-## Step 7: `CONFIG` Tab — `RC_PROTOCOLS = 6`, Channel 5 Arm/Disarm (`User Params`), Flight Modes & Failsafe
+## Step 7: `CONFIG → Full Parameter List` (`ARMING_RUDDER = 2`, `RC_PROTOCOLS = 6` & Safety Params)
 
 > **LED Behavior While Powered:** **Flashing Blue** (or **Double-Flashing Yellow** if `PreArm:` checks still detect missing GPS/safety/failsafe before writing parameters). After clicking **Write Params** and rebooting, LED returns to **Flashing Blue** (indoors) or **Flashing Green** (outdoors with 3D GPS fix).
 
-### A. Step-by-Step: Move Flight Modes to Channel 6 & Add Channel 5 (`RC5_OPTION`) Arm/Disarm via `User Params`
+Instead of using an auxiliary switch for arming, configure **Rudder Stick Arming (`ARMING_RUDDER = 2`)** and core RC/ESC safety parameters directly in **`CONFIG → Full Parameter List`**:
 
-By default, ArduCopter assigns **Channel 5** to Flight Modes (`FLTMODE_CH = 5`), so **`CONFIG → User Params`** only lists **`RC6_OPTION` through `RC14_OPTION`**. Follow these exact steps to move Flight Modes to **Channel 6** (`SwC`) and add **Channel 5 (`SwA`)** as your **Arm/Disarm** switch:
+1. Open **CONFIG → Full Parameter List**.
+2. Use the **Search** box on the right (or expand `ARMING` in the left tree) to find **`ARMING_RUDDER`** and set it to **`2` (`ArmOrDisarm`)**:
+   - `0` = Disabled
+   - `1` = `ArmOnly` (can arm with right rudder, cannot disarm with left rudder)
+   - **`2` = `ArmOrDisarm`** *(Recommended)* — **Throttle at `0%` + Right Rudder = Arm** | **Throttle at `0%` + Left Rudder = Disarm**
+3. Set the remaining core RC, ESC, and safety parameters:
 
-1. **On FlySky FS-i6 / FS-i6X Transmitter:**
-   - Open `Menu → Functions setup → Aux. channels`:
-     - **`Channel 5 = SwA`** *(2-position Arm / Disarm switch)*
-     - **`Channel 6 = SwC`** *(3-position Flight Mode switch)*
-2. **In Mission Planner (`CONFIG → Full Parameter List`):**
-   - Set **`RC_PROTOCOLS = 6`** (`Bit 1 [2 = PPM] + Bit 2 [4 = IBUS] = 6` — dedicated to FlySky PPM/i-BUS).
-   - Change **`FLTMODE_CH = 6`** *(moves Flight Modes from Channel 5 to Channel 6)*.
-   - Also confirm:
-     - **`BRD_SAFETY_DEFLT = 0`** *(disables physical safety switch requirement)*
-     - **`MOT_PWM_TYPE = 0`** *(Normal PWM for Readytosky 40A ESCs)*
-     - **`FS_THR_ENABLE = 1`** and **`FS_THR_VALUE = 975`** *(Throttle Failsafe)*
-     - **`RCMAP_ROLL / PITCH / THROTTLE / YAW = 1 / 2 / 3 / 4`** *(AETR)*
-   - Click **Write Params**.
-3. **Configure Flight Modes on Channel 6 (`CONFIG → Flight Modes` or `SETUP → Flight Modes`):**
-   - Confirm **`Current PWM:`** now reads **`6: ...`** instead of `5: 0` when flipping `SwC`.
-   - Assign **Flight Mode 1 = `Stabilize`**, **Flight Mode 4 = `AltHold`**, **Flight Mode 6 = `Loiter`**, then click **Save Modes**.
-4. **Add `RC5_OPTION` in `CONFIG → User Params` using `Modify`:**
-   - Open **CONFIG → User Params** (notice only `RC6_OPTION`–`RC14_OPTION` appear initially).
-   - Click the green **`Modify`** button at the top.
-   - In the **`Params` (`Enter Param Names`)** popup box, add **`RC5_OPTION`** at the front of the comma-separated list:
-     ```text
-     RC5_OPTION,RC6_OPTION,RC7_OPTION,RC8_OPTION,RC9_OPTION,RC10_OPTION,RC11_OPTION,RC12_OPTION,RC13_OPTION,RC14_OPTION
-     ```
-   - Click **OK**. `RC5_OPTION` now appears in the **User Params** dropdown list!
-5. **Assign `ArmDisarm` (`153`) to Channel 5 (`RC5_OPTION`):**
-   - In **CONFIG → User Params**, set **`RC5_OPTION`** dropdown to **`ArmDisarm`** (parameter value **`153`**).
-   - Ensure **`RC6_OPTION`** is set to **`Do Nothing`** (`0`), since Channel 6 is now used by Flight Modes (`FLTMODE_CH = 6`).
-   - Click **Write Params** (or save in Full Parameter List) and **reboot** the Pixhawk 6C.
+| Parameter | Value | Purpose |
+| :--- | :---: | :--- |
+| **`ARMING_RUDDER`** | **`2`** (`ArmOrDisarm`) | Enables stick arming (**Right Rudder**) and disarming (**Left Rudder**) at `0%` throttle |
+| **`RC_PROTOCOLS`** | **`6`** *(or `1` All)* | Bitmask `2 (PPM) + 4 (IBUS) = 6` — dedicated to FlySky PPM/i-BUS |
+| **`BRD_SAFETY_DEFLT`** | `0` | Disables physical safety switch lock (standalone GPS has no button) |
+| **`MOT_PWM_TYPE`** | `0` | Normal PWM output required for Readytosky 40A ESCs on `I/O PWM OUT 1–4` |
+| **`FS_THR_ENABLE`** | `1` | Enables Radio Throttle Failsafe (RTL on TX signal loss) |
+| **`FS_THR_VALUE`** | `975` | Triggers failsafe when Channel 3 Throttle drops below `975` µs |
+| **`RCMAP_ROLL / PITCH / THROTTLE / YAW`** | `1 / 2 / 3 / 4` | Standard FlySky AETR channel order |
 
-| 1. `CONFIG → Full Parameter List` (`FLTMODE_CH = 6`, `RC_PROTOCOLS = 6`) | 2. `CONFIG → Flight Modes` (`Current PWM` switches from `5` to `6`) | 3. `CONFIG → User Params` (Click `Modify` to add `RC5_OPTION`) |
-| :---: | :---: | :---: |
-| ![Mission Planner Full Parameter List](./images/calibration/cal_07_full_parameter_list_mp.png) | ![Mission Planner CONFIG Flight Modes Screen](./images/calibration/cal_07_config_flight_modes_ch_mp.png) | ![Mission Planner User Params Modify Button](./images/calibration/cal_07_user_params_modify_mp.jpg) |
-| *Image Ref:* `./images/calibration/cal_07_full_parameter_list_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_config_flight_modes_ch_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) | *Image Ref:* `./images/calibration/cal_07_user_params_modify_mp.jpg` (Mission Planner `CONFIG → User Params` capture) |
+4. Click the green **`Write Params`** button on the right and **reboot** the Pixhawk 6C.
 
-### Summary of Core `CONFIG` Parameters
-
-| Parameter | Value | Where Set | Purpose |
-| :--- | :---: | :--- | :--- |
-| **`RC_PROTOCOLS`** | **`6`** | `Full Parameter List` | Bitmask `2 (PPM) + 4 (IBUS)` — dedicated to FlySky PPM/i-BUS |
-| **`FLTMODE_CH`** | **`6`** | `Full Parameter List` | Moves Flight Modes from CH5 to **Channel 6 (`SwC`)** |
-| **`RC5_OPTION`** | **`153`** | `User Params` *(via `Modify`)* | Assigns **Channel 5 (`SwA`)** as **`ArmDisarm`** |
-| **`RC6_OPTION`** | **`0`** | `User Params` | **`Do Nothing`** (keeps CH6 dedicated solely to Flight Modes) |
-| **`BRD_SAFETY_DEFLT`** | `0` | `Full Parameter List` | Disables physical safety switch lock (standalone GPS has no button) |
-| **`MOT_PWM_TYPE`** | `0` | `Full Parameter List` | Normal PWM output required for Readytosky 40A ESCs on `I/O PWM OUT 1–4` |
-| **`FS_THR_ENABLE`** | `1` | `Full Parameter List` | Enables Radio Throttle Failsafe (RTL on TX signal loss) |
-| **`FS_THR_VALUE`** | `975` | `Full Parameter List` | Triggers failsafe when Channel 3 Throttle drops below `975` µs |
-
-### B. Verify Switch Extremes & Flight Modes (`Setup → Mandatory Hardware`)
-1. Open **Setup → Mandatory Hardware → Radio Calibration** and flip **`SwA` (CH5)** Down—verify **Radio 5** exceeds **`1800` µs** (`~2000` µs).
-2. Open **Setup → Mandatory Hardware → Flight Modes**, flip **`SwC` (CH6)** through its 3 positions, and confirm **Mode 1 (`Stabilize`)**, **Mode 4 (`AltHold`)**, and **Mode 6 (`Loiter`)** highlight cleanly, then click **Save Modes**.
-
-| Verify Switch Exceeds `1800` µs (`Radio Calibration`) | Flight Modes Screen (`Save Modes`) |
+| `CONFIG → Full Parameter List` (`ARMING_RUDDER = 2` — `ArmOrDisarm`) | General `Full Parameter List` View (`RC_PROTOCOLS`, `MOT_PWM_TYPE`, `BRD_SAFETY_DEFLT`) |
 | :---: | :---: |
-| ![Mission Planner Auxiliary Switch Check](./images/calibration/cal_07_aux_switch_check_mp.png) | ![Mission Planner Flight Modes Screen](./images/calibration/cal_07_flight_modes_mp.png) |
-| *Image Ref:* `./images/calibration/cal_07_aux_switch_check_mp.png` — [ArduPilot Auxiliary Functions](https://ardupilot.org/copter/docs/common-auxiliary-functions.html) | *Image Ref:* `./images/calibration/cal_07_flight_modes_mp.png` — [ArduPilot Flight Mode Setup](https://ardupilot.org/copter/docs/common-rc-transmitter-flight-mode-configuration.html) |
+| ![Real Mission Planner ARMING_RUDDER Set to 2](./images/calibration/cal_07_arming_rudder_2_mp.jpg) | ![Mission Planner Full Parameter List](./images/calibration/cal_07_full_parameter_list_mp.png) |
+| *Image Ref:* `./images/calibration/cal_07_arming_rudder_2_mp.jpg` (Actual Mission Planner 1.3.82 capture showing `ARMING_RUDDER = 2` on ArduCopter V4.7.3) | *Image Ref:* `./images/calibration/cal_07_full_parameter_list_mp.png` — [ArduPilot MP Config](https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html) |
 
-### C. Radio Throttle Failsafe Setup (Required for FlySky PPM)
+---
+
+## Step 8: Flight Modes Setup (Channel 6 on `SwC`)
+
+> **LED Behavior While Powered:** **Flashing Blue** (indoors, no GPS) or **Flashing Green** (outdoors with 3D GPS lock). Note that **`Stabilize`** works both indoors and outdoors, whereas **`Auto`** and **`RTL`** require an outdoor 3D GPS lock before arming or engaging.
+
+Follow these two steps to map your FlySky 3-position switch (**`SwC`**) on **Channel 6** to **`Stabilize`**, **`Auto`**, and **`RTL`**:
+
+### A. Assign Flight Mode Channel to Channel 6 (`FLTMODE_CH = 6`)
+1. **On FlySky FS-i6 / FS-i6X Transmitter:**
+   - Open `Menu → Functions setup → Aux. channels` and set **`Channel 6 = SwC`** *(3-position switch)*.
+2. **In Mission Planner (`CONFIG → Full Parameter List`):**
+   - Expand **`FLTMODE`** in the left tree (or search **`FLTMODE_CH`** on the right).
+   - Change **`FLTMODE_CH`** from `5` (default) to **`6` (`Channel6`)** so ArduCopter reads Flight Modes from **Channel 6**.
+   - Click the green **`Write Params`** button and **reboot** the Pixhawk 6C.
+
+### B. Map `SwC` Positions (`Stabilize` / `Auto` / `RTL`) in `Flight Modes`
+1. Open **SETUP → Mandatory Hardware → Flight Modes**.
+2. Verify **`Current PWM:`** at the top now reads **`6: 1000`** (Channel 6), confirming Mission Planner is reading your `SwC` switch on Channel 6.
+3. Flip **`SwC`** through all three positions (`Up`, `Middle`, `Down`) and watch the active green highlight jump across the PWM brackets:
+
+| `SwC` Switch Position | Channel 6 PWM | Mission Planner Slot | Assigned Flight Mode | Purpose |
+| :--- | :---: | :--- | :---: | :--- |
+| **Position 1 (Up)** | `~1000` µs | **Flight Mode 1** (`PWM 0–1230`) | **`Stabilize`** | Self-leveling manual flight & bench testing |
+| **Position 2 (Middle)** | `~1500` µs | **Flight Mode 4** (`PWM 1491–1620`) | **`Auto`** | Executes uploaded autonomous waypoint mission |
+| **Position 3 (Down)** | `~2000` µs | **Flight Mode 6** (`PWM 1750+`) | **`RTL`** | Return-to-Launch and land at Home position |
+| *(Intermediate slots)* | — | Flight Modes 2, 3, 5 | `Stabilize` | Safe manual fallback between PWM bands |
+
+4. Click **`Save Modes`** to store the Flight Mode table to the Pixhawk 6C.
+
+| 1. `CONFIG → Full Parameter List` (`FLTMODE_CH = 6` / `Channel6`) | 2. `SETUP → Flight Modes` (`Current PWM: 6: 1000` → `Stabilize` / `Auto` / `RTL`) |
+| :---: | :---: |
+| ![Real Mission Planner FLTMODE_CH Set to 6](./images/calibration/cal_07_fltmode_ch6_mp.jpg) | ![Real Mission Planner Flight Modes on Channel 6](./images/calibration/cal_07_flight_modes_swC_ch6_mp.jpg) |
+| *Image Ref:* `./images/calibration/cal_07_fltmode_ch6_mp.jpg` (Actual Mission Planner 1.3.82 capture showing `FLTMODE_CH = 6` on ArduCopter V4.7.3) | *Image Ref:* `./images/calibration/cal_07_flight_modes_swC_ch6_mp.jpg` (Actual Mission Planner 1.3.82 Flight Modes capture on Channel 6; official docs: [Flight Mode Setup](https://ardupilot.org/copter/docs/common-rc-transmitter-flight-mode-configuration.html)) |
+
+---
+
+## Step 9: Radio Throttle Failsafe Setup (Required for FlySky PPM)
 Because analog PPM does not transmit a digital link-loss flag, configure the transmitter hardware failsafe:
 1. **On FlySky FS-i6 / FS-i6X:** `System → RX Setup → Failsafe` → enable **Channel 3 (Throttle)** and set to **`0%` / `-100%`** (outputs `< 975` µs on TX power-off).
 2. **In Mission Planner (`Setup → Mandatory Hardware → FailSafe`):** Select **`Enabled always RTL`** (`FS_THR_ENABLE = 1`) and set **`FS Pwm = 975`**.
